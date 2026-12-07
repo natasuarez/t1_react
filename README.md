@@ -3,7 +3,7 @@
 Aplicación web interactiva desarrollada con **React**, **Vite** y **Bootstrap** que reúne el catálogo y flujo de compra de **AUREUM** (joyería fina y oro de inversión de 18K y 24K), autenticación de usuarios, comunicación de componentes mediante `props` y *callbacks*, soporte **PWA** y un módulo explorador de personajes conectado a la **Rick and Morty API**.
 
 
-https://natasuarez.github.io/t1_react/rickandmorty
+https://natasuarez.github.io/t1_react/
 
 ---
 
