@@ -1,111 +1,240 @@
 import { useEffect, useState } from 'react';
+import { CharacterCard } from './CharacterCard';
 
 export const Rickandmorty = () => {
   const [characters, setCharacters] = useState([]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [sortOrder, setSortOrder] = useState('asc'); // 'asc' o 'desc'
+  const [sortOrder, setSortOrder] = useState('asc');
   const [info, setInfo] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [selectedCharacter, setSelectedCharacter] = useState(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function getCharacters() {
+      setLoading(true);
       try {
-        // La API de Rick and Morty permite filtrar por nombre y página a la vez
-        const response = await fetch(
-          `https://rickandmortyapi.com/api/character?page=${page}&name=${search}`
-        );
+        const cleanQuery = encodeURIComponent(search.trim());
+        const url = cleanQuery
+          ? `https://rickandmortyapi.com/api/character/?page=${page}&name=${cleanQuery}`
+          : `https://rickandmortyapi.com/api/character/?page=${page}`;
+
+        const response = await fetch(url, { signal: controller.signal });
+
+        if (!response.ok) {
+          setCharacters([]);
+          setInfo({});
+          return;
+        }
+
         const data = await response.json();
-        
-        if (response.ok) {
-          setCharacters(data.results);
-          setInfo(data.info); // Contiene datos de paginación (next, prev, etc.)
-        } else {
+        setCharacters(data.results || []);
+        setInfo(data.info || {});
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error('Error fetching data:', error);
           setCharacters([]);
           setInfo({});
         }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-        setCharacters([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
     getCharacters();
+
+    return () => controller.abort();
   }, [page, search]);
 
-  // Función para ordenar los personajes localmente (ascendente / descendente)
   const sortedCharacters = [...characters].sort((a, b) => {
     if (sortOrder === 'asc') {
       return a.name.localeCompare(b.name);
-    } else {
-      return b.name.localeCompare(a.name);
     }
+    return b.name.localeCompare(a.name);
   });
 
-  // Manejador para reiniciar la página al buscar
   const handleSearchChange = (e) => {
     setSearch(e.target.value);
-    setPage(1); // Volver a la página 1 al buscar un nuevo nombre
+    setPage(1);
+    setSelectedCharacter(null);
+  };
+
+  const handleClearSearch = () => {
+    setSearch('');
+    setPage(1);
+    setSelectedCharacter(null);
+  };
+
+  const handleSelectCharacter = (character) => {
+    setSelectedCharacter(character);
   };
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Rick and Morty Characters</h1>
+    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
+      <h1 style={{ marginBottom: '8px', color: '#111827' }}>Rick and Morty Characters</h1>
+      <p style={{ color: '#4b5563', marginBottom: '20px' }}>
+        Explora personajes desde la API oficial. Haz clic en cualquier tarjeta para ver su detalle (ejemplo de paso de <strong>props</strong>).
+      </p>
+
+      {/* PANEL DE DETALLE DEL PERSONAJE SELECCIONADO VIA PROPS */}
+      {selectedCharacter && (
+        <div
+          style={{
+            backgroundColor: '#fefce8',
+            border: '1px solid #D4AF37',
+            borderRadius: '12px',
+            padding: '16px',
+            marginBottom: '20px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '16px',
+          }}
+        >
+          <img
+            src={selectedCharacter.image}
+            alt={selectedCharacter.name}
+            style={{ width: '90px', height: '90px', borderRadius: '10px', objectFit: 'cover' }}
+          />
+          <div style={{ flex: 1, minWidth: '220px' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.25rem', color: '#111827' }}>
+              {selectedCharacter.name}
+            </h2>
+            <p style={{ margin: '2px 0', color: '#374151' }}>
+              <strong>Estado:</strong> {selectedCharacter.status} | <strong>Especie:</strong> {selectedCharacter.species}
+            </p>
+            <p style={{ margin: '2px 0', color: '#374151' }}>
+              <strong>Origen:</strong> {selectedCharacter.origin?.name} | <strong>Ubicación:</strong> {selectedCharacter.location?.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedCharacter(null)}
+            style={{
+              padding: '6px 12px',
+              borderRadius: '6px',
+              border: '1px solid #d1d5db',
+              backgroundColor: '#ffffff',
+              color: '#111827',
+              cursor: 'pointer',
+            }}
+          >
+            Cerrar detalle
+          </button>
+        </div>
+      )}
 
       {/* CONTROLES DE BÚSQUEDA Y ORDENAMIENTO */}
-      <div style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
+      <form
+        onSubmit={(e) => e.preventDefault()}
+        style={{ marginBottom: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}
+      >
         <input
           type="text"
-          placeholder="Buscar personaje..."
+          placeholder="Buscar personaje por nombre (ej. Rick, Morty)..."
           value={search}
           onChange={handleSearchChange}
-          style={{ padding: '8px', width: '250px' }}
+          aria-label="Buscar personaje"
+          style={{
+            padding: '8px 12px',
+            width: '280px',
+            borderRadius: '6px',
+            border: '1px solid #cbd5e1',
+            color: '#111827',
+            backgroundColor: '#ffffff',
+          }}
         />
 
-        <select 
-          value={sortOrder} 
+        {search && (
+          <button
+            type="button"
+            onClick={handleClearSearch}
+            style={{
+              padding: '8px 12px',
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#f8fafc',
+              color: '#111827',
+              cursor: 'pointer',
+            }}
+          >
+            Limpiar
+          </button>
+        )}
+
+        <select
+          value={sortOrder}
           onChange={(e) => setSortOrder(e.target.value)}
-          style={{ padding: '8px' }}
+          aria-label="Ordenar personajes"
+          style={{
+            padding: '8px 12px',
+            borderRadius: '6px',
+            border: '1px solid #cbd5e1',
+            color: '#111827',
+            backgroundColor: '#ffffff',
+          }}
         >
           <option value="asc">Ordenar: A - Z</option>
           <option value="desc">Ordenar: Z - A</option>
         </select>
-      </div>
+      </form>
 
       {/* CONTROLES DE PAGINACIÓN */}
       <div style={{ marginBottom: '20px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-        <button 
+        <button
+          type="button"
           onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-          disabled={!info.prev}
-          style={{ padding: '8px 12px' }}
+          disabled={!info.prev || loading}
+          style={{ padding: '8px 12px', borderRadius: '6px', cursor: 'pointer' }}
         >
           Anterior
         </button>
-        
-        <span>Página {page}</span>
 
-        <button 
+        <span style={{ color: '#111827', fontWeight: '500' }}>
+          Página {page} {info.pages ? `de ${info.pages}` : ''}
+        </span>
+
+        <button
+          type="button"
           onClick={() => setPage((prev) => prev + 1)}
-          disabled={!info.next}
-          style={{ padding: '8px 12px' }}
+          disabled={!info.next || loading}
+          style={{ padding: '8px 12px', borderRadius: '6px', cursor: 'pointer' }}
         >
           Siguiente
         </button>
       </div>
 
-      {/* LISTADO DE PERSONAJES */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '15px' }}>
-        {sortedCharacters.length > 0 ? (
-          sortedCharacters.map((char) => (
-            <div key={char.id} style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-              <img src={char.image} alt={char.name} style={{ width: '100%', borderRadius: '5px' }} />
-              <h3>{char.name}</h3>
-              <p>{char.species}</p>
-            </div>
-          ))
-        ) : (
-          <p>No se encontraron personajes.</p>
-        )}
-      </div>
+      {/* LISTADO DE PERSONAJES CON COMPONENTE HIJO POR PROPS */}
+      {loading ? (
+        <p style={{ color: '#4b5563', fontWeight: '500' }}>Cargando personajes...</p>
+      ) : (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          {sortedCharacters.length > 0 ? (
+            sortedCharacters.map((char) => (
+              <CharacterCard
+                key={char.id}
+                character={char}
+                isSelected={selectedCharacter?.id === char.id}
+                onSelectCharacter={handleSelectCharacter}
+              />
+            ))
+          ) : (
+            <p style={{ color: '#4b5563' }}>
+              No se encontraron personajes{search.trim() ? ` para "${search.trim()}"` : ''}.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

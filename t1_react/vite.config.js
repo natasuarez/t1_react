@@ -1,9 +1,10 @@
-
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Ruta base requerida para GitHub Pages
+  base: '/t1_react/', 
   plugins: [
     react(),
     VitePWA({
@@ -16,8 +17,9 @@ export default defineConfig({
         name: 'Mi primer PWA',
         short_name: 'MyAppPWA',
         description: 'La mas fantastica aplicacion de PWA',
-        scope: '/',
-        start_url: '/',
+        // Se ajusta la ruta base del PWA para coincidir con GitHub Pages
+        scope: '/t1_react/',
+        start_url: '/t1_react/',
         display: 'standalone',
         theme_color: '#ffffff',
 
@@ -28,14 +30,12 @@ export default defineConfig({
             type: "image/png",
             form_factor: "narrow"
           },
-
           {
             src: "pwa png.png",
             sizes: "1164x655",
             type: "image/png",
             form_factor: "wide"
           },
-
         ],
         icons: [
           {
