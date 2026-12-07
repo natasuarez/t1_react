@@ -4,28 +4,49 @@ import { CharacterCard } from './CharacterCard';
 export const Rickandmorty = () => {
   const [characters, setCharacters] = useState([]);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
   const [info, setInfo] = useState({});
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [selectedCharacter, setSelectedCharacter] = useState(null);
+
+  // Sincroniza lo que escribes con la búsqueda tras 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(searchInput.trim().replace(/\s+/g, ' '));
+      setPage(1);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function getCharacters() {
       setLoading(true);
-      try {
-        const cleanQuery = encodeURIComponent(search.trim());
-        const url = cleanQuery
-          ? `https://rickandmortyapi.com/api/character/?page=${page}&name=${cleanQuery}`
-          : `https://rickandmortyapi.com/api/character/?page=${page}`;
+      setErrorMsg('');
 
+      try {
+        const params = new URLSearchParams();
+        params.set('page', String(page));
+        if (searchQuery) {
+          params.set('name', searchQuery);
+        }
+
+        const url = `https://rickandmortyapi.com/api/character/?${params.toString()}`;
         const response = await fetch(url, { signal: controller.signal });
 
         if (!response.ok) {
           setCharacters([]);
           setInfo({});
+          if (response.status === 404) {
+            setErrorMsg(`No se encontraron personajes con el nombre "${searchQuery}".`);
+          } else {
+            setErrorMsg(`Error al consultar la API (código ${response.status}).`);
+          }
           return;
         }
 
@@ -37,6 +58,7 @@ export const Rickandmorty = () => {
           console.error('Error fetching data:', error);
           setCharacters([]);
           setInfo({});
+          setErrorMsg('No se pudo conectar con la API de Rick and Morty.');
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -48,7 +70,7 @@ export const Rickandmorty = () => {
     getCharacters();
 
     return () => controller.abort();
-  }, [page, search]);
+  }, [page, searchQuery]);
 
   const sortedCharacters = [...characters].sort((a, b) => {
     if (sortOrder === 'asc') {
@@ -57,27 +79,26 @@ export const Rickandmorty = () => {
     return b.name.localeCompare(a.name);
   });
 
-  const handleSearchChange = (e) => {
-    setSearch(e.target.value);
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setSearchQuery(searchInput.trim().replace(/\s+/g, ' '));
     setPage(1);
     setSelectedCharacter(null);
   };
 
   const handleClearSearch = () => {
-    setSearch('');
+    setSearchInput('');
+    setSearchQuery('');
     setPage(1);
+    setErrorMsg('');
     setSelectedCharacter(null);
-  };
-
-  const handleSelectCharacter = (character) => {
-    setSelectedCharacter(character);
   };
 
   return (
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
       <h1 style={{ marginBottom: '8px', color: '#111827' }}>Rick and Morty Characters</h1>
       <p style={{ color: '#4b5563', marginBottom: '20px' }}>
-        Explora personajes desde la API oficial. Haz clic en cualquier tarjeta para ver su detalle (ejemplo de paso de <strong>props</strong>).
+        Busca por nombre parcial o completo (ej. <strong>Rick Sanchez</strong>, <strong>Morty Smith</strong>) y haz clic en cualquier tarjeta para ver su detalle mediante <strong>props</strong>.
       </p>
 
       {/* PANEL DE DETALLE DEL PERSONAJE SELECCIONADO VIA PROPS */}
@@ -128,16 +149,16 @@ export const Rickandmorty = () => {
         </div>
       )}
 
-      {/* CONTROLES DE BÚSQUEDA Y ORDENAMIENTO */}
+      {/* FORMULARIO DE BÚSQUEDA Y ORDENAMIENTO */}
       <form
-        onSubmit={(e) => e.preventDefault()}
-        style={{ marginBottom: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}
+        onSubmit={handleSearchSubmit}
+        style={{ marginBottom: '16px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}
       >
         <input
           type="text"
-          placeholder="Buscar personaje por nombre (ej. Rick, Morty)..."
-          value={search}
-          onChange={handleSearchChange}
+          placeholder="Ej: Rick Sanchez..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
           aria-label="Buscar personaje"
           style={{
             padding: '8px 12px',
@@ -149,7 +170,22 @@ export const Rickandmorty = () => {
           }}
         />
 
-        {search && (
+        <button
+          type="submit"
+          style={{
+            padding: '8px 16px',
+            borderRadius: '6px',
+            border: 'none',
+            backgroundColor: '#D4AF37',
+            color: '#111827',
+            fontWeight: 'bold',
+            cursor: 'pointer',
+          }}
+        >
+          Buscar
+        </button>
+
+        {searchInput && (
           <button
             type="button"
             onClick={handleClearSearch}
@@ -208,9 +244,11 @@ export const Rickandmorty = () => {
         </button>
       </div>
 
-      {/* LISTADO DE PERSONAJES CON COMPONENTE HIJO POR PROPS */}
+      {/* RESULTADOS */}
       {loading ? (
-        <p style={{ color: '#4b5563', fontWeight: '500' }}>Cargando personajes...</p>
+        <p style={{ color: '#4b5563', fontWeight: '500' }}>Buscando personajes en la API...</p>
+      ) : errorMsg ? (
+        <p style={{ color: '#b91c1c', fontWeight: '500' }}>{errorMsg}</p>
       ) : (
         <div
           style={{
@@ -219,20 +257,14 @@ export const Rickandmorty = () => {
             gap: '16px',
           }}
         >
-          {sortedCharacters.length > 0 ? (
-            sortedCharacters.map((char) => (
-              <CharacterCard
-                key={char.id}
-                character={char}
-                isSelected={selectedCharacter?.id === char.id}
-                onSelectCharacter={handleSelectCharacter}
-              />
-            ))
-          ) : (
-            <p style={{ color: '#4b5563' }}>
-              No se encontraron personajes{search.trim() ? ` para "${search.trim()}"` : ''}.
-            </p>
-          )}
+          {sortedCharacters.map((char) => (
+            <CharacterCard
+              key={char.id}
+              character={char}
+              isSelected={selectedCharacter?.id === char.id}
+              onSelectCharacter={(c) => setSelectedCharacter(c)}
+            />
+          ))}
         </div>
       )}
     </div>

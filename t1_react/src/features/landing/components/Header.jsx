@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 
-export default function Header() {
+export default function Header({ cartCount = 0 }) {
   return (
     <header className="bg-white border-bottom sticky-top shadow-sm">
       {/* Cinta superior promocional */}
@@ -53,7 +53,7 @@ export default function Header() {
 
         {/* Acciones directas */}
         <div className="d-flex align-items-center gap-2 ms-auto">
-          <form className="d-none d-md-flex" role="search">
+          <form className="d-none d-md-flex" role="search" onSubmit={(e) => e.preventDefault()}>
             <div className="input-group">
               <input
                 className="form-control bg-light border-end-0 shadow-none"
@@ -82,7 +82,7 @@ export default function Header() {
               className="badge rounded-pill text-dark fw-bold"
               style={{ backgroundColor: '#D4AF37' }}
             >
-              0
+              {cartCount}
             </span>
           </NavLink>
 

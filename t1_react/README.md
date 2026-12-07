@@ -84,4 +84,8 @@ t1_react/
 ├── .gitignore
 ├── index.html
 ├── package.json
+<<<<<<< HEAD
 └── vite.config.js
+=======
+└── vite.config.js
+>>>>>>> 0e288bb8de86ec4ea4610e93d73a62c286c976ed

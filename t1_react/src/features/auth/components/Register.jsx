@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export const Register = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     nombre: '',
     email: '',
     password: '',
     confirmPassword: '',
   });
-  const [mensaje, setMensaje] = useState(null);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -17,136 +18,130 @@ export const Register = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setMensaje(null);
+    setError('');
 
     if (formData.password.length < 6) {
-      setMensaje({ tipo: 'danger', texto: 'La contraseña debe tener al menos 6 caracteres.' });
+      setError('La contraseña debe tener al menos 6 caracteres.');
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setMensaje({ tipo: 'danger', texto: 'Las contraseñas no coinciden.' });
+      setError('Las contraseñas no coinciden.');
       return;
     }
 
-    // Guarda el usuario de ejemplo en localStorage para simular registro funcional
-    localStorage.setItem(
-      'aureum_user',
-      JSON.stringify({ nombre: formData.nombre, email: formData.email })
-    );
+    const nuevoUsuario = {
+      nombre: formData.nombre.trim(),
+      email: formData.email.trim().toLowerCase(),
+      password: formData.password,
+    };
 
-    setMensaje({
-      tipo: 'success',
-      texto: `¡Registro exitoso! Bienvenido/a, ${formData.nombre}. Ya puedes iniciar sesión.`,
-    });
-    setFormData({ nombre: '', email: '', password: '', confirmPassword: '' });
+    localStorage.setItem('aureum_registered_user', JSON.stringify(nuevoUsuario));
+    localStorage.setItem('aureum_session', JSON.stringify(nuevoUsuario));
+
+    navigate('/');
   };
 
   return (
-    <div className="bg-light min-vh-100 d-flex align-items-center justify-content-center py-5">
-      <div className="container">
-        <div className="row justify-content-center">
-          <div className="col-12 col-sm-10 col-md-8 col-lg-5 col-xl-4">
-            <div className="card border-0 shadow-sm rounded-4 p-4 p-sm-5 bg-white">
-              <div className="text-center mb-4">
-                <Link to="/" className="text-decoration-none d-inline-flex align-items-center gap-2 mb-2">
-                  <span className="fs-2">👑</span>
-                  <span className="fw-bold text-dark fs-3" style={{ letterSpacing: '1px' }}>
-                    AUREUM
-                  </span>
-                </Link>
-                <h2 className="fw-bold fs-4 text-dark mb-1">Crear Cuenta</h2>
-                <p className="text-muted small mb-0">Regístrate para acceder a piezas exclusivas</p>
-              </div>
+    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 16px', backgroundColor: '#f8f9fa' }}>
+      <div style={{ width: '100%', maxWidth: '420px', backgroundColor: '#ffffff', padding: '32px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}>
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <span style={{ fontSize: '28px' }}>👑</span>
+            <span style={{ fontWeight: 'bold', color: '#111827', fontSize: '24px', letterSpacing: '1px' }}>
+              AUREUM
+            </span>
+          </Link>
+          <h2 style={{ fontWeight: 'bold', fontSize: '22px', color: '#111827', margin: '0 0 4px' }}>Crear Cuenta</h2>
+          <p style={{ color: '#6b7280', fontSize: '14px', margin: 0 }}>
+            Regístrate para acceder a piezas exclusivas
+          </p>
+        </div>
 
-              {mensaje && (
-                <div className={`alert alert-${mensaje.tipo} py-2 small`} role="alert">
-                  {mensaje.texto}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit}>
-                <div className="mb-3">
-                  <label htmlFor="regName" className="form-label fw-medium text-dark small">
-                    Nombre Completo
-                  </label>
-                  <input
-                    type="text"
-                    className="form-control bg-light border-0 shadow-none py-2 px-3"
-                    id="regName"
-                    name="nombre"
-                    value={formData.nombre}
-                    onChange={handleChange}
-                    placeholder="Tu nombre"
-                    required
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label htmlFor="regEmail" className="form-label fw-medium text-dark small">
-                    Correo Electrónico
-                  </label>
-                  <input
-                    type="email"
-                    className="form-control bg-light border-0 shadow-none py-2 px-3"
-                    id="regEmail"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="nombre@ejemplo.com"
-                    required
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label htmlFor="regPassword" className="form-label fw-medium text-dark small">
-                    Contraseña
-                  </label>
-                  <input
-                    type="password"
-                    className="form-control bg-light border-0 shadow-none py-2 px-3"
-                    id="regPassword"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="Mínimo 6 caracteres"
-                    required
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label htmlFor="regConfirmPassword" className="form-label fw-medium text-dark small">
-                    Confirmar Contraseña
-                  </label>
-                  <input
-                    type="password"
-                    className="form-control bg-light border-0 shadow-none py-2 px-3"
-                    id="regConfirmPassword"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    placeholder="Repite tu contraseña"
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn fw-bold text-dark w-100 py-2 border-0 shadow-sm rounded-2"
-                  style={{ backgroundColor: '#D4AF37' }}
-                >
-                  Registrarme
-                </button>
-              </form>
-
-              <div className="text-center mt-4 pt-3 border-top">
-                <span className="text-muted small">¿Ya tienes una cuenta? </span>
-                <Link to="/login" className="fw-bold text-dark text-decoration-none small">
-                  Inicia sesión
-                </Link>
-              </div>
-            </div>
+        {error && (
+          <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '10px 12px', borderRadius: '8px', fontSize: '14px', marginBottom: '16px' }}>
+            {error}
           </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '14px' }}>
+            <label htmlFor="regName" style={{ display: 'block', fontWeight: '600', color: '#111827', fontSize: '14px', marginBottom: '6px' }}>
+              Nombre Completo
+            </label>
+            <input
+              type="text"
+              id="regName"
+              name="nombre"
+              value={formData.nombre}
+              onChange={handleChange}
+              placeholder="Tu nombre"
+              required
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', backgroundColor: '#f9fafb', color: '#111827', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '14px' }}>
+            <label htmlFor="regEmail" style={{ display: 'block', fontWeight: '600', color: '#111827', fontSize: '14px', marginBottom: '6px' }}>
+              Correo Electrónico
+            </label>
+            <input
+              type="email"
+              id="regEmail"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="nombre@ejemplo.com"
+              required
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', backgroundColor: '#f9fafb', color: '#111827', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '14px' }}>
+            <label htmlFor="regPassword" style={{ display: 'block', fontWeight: '600', color: '#111827', fontSize: '14px', marginBottom: '6px' }}>
+              Contraseña
+            </label>
+            <input
+              type="password"
+              id="regPassword"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Mínimo 6 caracteres"
+              required
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', backgroundColor: '#f9fafb', color: '#111827', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '20px' }}>
+            <label htmlFor="regConfirmPassword" style={{ display: 'block', fontWeight: '600', color: '#111827', fontSize: '14px', marginBottom: '6px' }}>
+              Confirmar Contraseña
+            </label>
+            <input
+              type="password"
+              id="regConfirmPassword"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Repite tu contraseña"
+              required
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', backgroundColor: '#f9fafb', color: '#111827', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            style={{ width: '100%', padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: '#D4AF37', color: '#111827', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}
+          >
+            Registrarme e Ingresar
+          </button>
+        </form>
+
+        <div style={{ textAlign: 'center', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #e5e7eb', fontSize: '14px' }}>
+          <span style={{ color: '#6b7280' }}>¿Ya tienes una cuenta? </span>
+          <Link to="/login" style={{ fontWeight: 'bold', color: '#111827', textDecoration: 'none' }}>
+            Inicia sesión
+          </Link>
         </div>
       </div>
     </div>
